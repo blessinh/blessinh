@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioMed Chat - Cyan</title>
+  <style>
+    :root {
+      --bg: #0a0f1f;
+      --panel: #101a33;
+      --panel-2: #0e1530;
+      --text: #eaf7ff;
+      --muted: #8ba8bf;
+      --cyan: #00c8ff;
+      --green: #00ff9d;
+      --danger: #ff6b6b;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(0, 200, 255, 0.2), transparent 35%),
+        radial-gradient(circle at 80% 10%, rgba(0, 255, 157, 0.15), transparent 30%),
+        var(--bg);
+    }
+
+    .hidden { display: none !important; }
+
+    .screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+
+    .screen.exiting {
+      opacity: 0;
+      transform: translateY(-14px);
+    }
+
+    .card {
+      width: min(460px, 100%);
+      background: linear-gradient(145deg, rgba(16, 26, 51, 0.95), rgba(14, 21, 48, 0.95));
+      border: 1px solid rgba(0, 200, 255, 0.35);
+      border-radius: var(--radius);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      padding: 26px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 1.6rem;
+      color: var(--cyan);
+    }
+
+    p { color: var(--muted); margin: 0 0 20px; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      flex: 1;
+      border: 1px solid rgba(0, 200, 255, 0.35);
+      border-radius: 10px;
+      color: var(--text);
+      background: transparent;
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: rgba(0, 200, 255, 0.2);
+      border-color: var(--cyan);
+    }
+
+    .form { display: grid; gap: 12px; }
+
+    label { font-size: .9rem; color: #b4cee0; }
+
+    input, select {
+      width: 100%;
+      background: #0a1330;
+      border: 1px solid #274466;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--cyan); }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      color: #001018;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      cursor: pointer;
+    }
+
+    .error {
+      min-height: 20px;
+      font-size: .9rem;
+      color: var(--danger);
+      margin-top: 4px;
+    }
+
+    .platform {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--panel-2);
+      border-right: 1px solid rgba(0, 200, 255, 0.2);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .brand {
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: .4px;
+    }
+
+    .user {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(0, 200, 255, 0.2);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: .92rem;
+    }
+
+    .channels { display: grid; gap: 8px; }
+
+    .channel {
+      text-align: left;
+      border: 1px solid rgba(0, 200, 255, 0.2);
+      background: transparent;
+      color: var(--text);
+      padding: 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .channel.active {
+      background: rgba(0, 200, 255, 0.15);
+      border-color: var(--cyan);
+    }
+
+    .badge {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px rgba(0, 255, 157, 0.9);
+    }
+
+    .logout {
+      margin-top: auto;
+      background: transparent;
+      border: 1px solid #3d5877;
+      color: #d6e8f7;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background: #090f21;
+    }
+
+    .header {
+      border-bottom: 1px solid rgba(0, 200, 255, 0.15);
+      padding: 16px 20px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .messages {
+      flex: 1;
+      overflow: auto;
+      padding: 20px;
+      display: grid;
+      align-content: start;
+      gap: 10px;
+    }
+
+    .msg {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+      max-width: 75ch;
+    }
+
+    .msg strong { color: var(--green); }
+
+    .composer {
+      border-top: 1px solid rgba(0, 200, 255, 0.15);
+      padding: 14px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .composer input { flex: 1; }
+
+    @media (max-width: 900px) {
+      .platform { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid rgba(0, 200, 255, 0.2); }
+      .main { min-height: 65vh; }
+    }
+  </style>
+</head>
+<body>
+  <section id="authScreen" class="screen">
+    <div class="card">
+      <h1>BioMed Secure Chat</h1>
+      <p>Connexion / inscription en un seul fichier (CodePen friendly).</p>
+
+      <div class="tabs">
+        <button id="tabLogin" class="tab active" type="button">Connexion</button>
+        <button id="tabRegister" class="tab" type="button">Inscription</button>
+      </div>
+
+      <form id="loginForm" class="form">
+        <div><label for="loginEmail">Email</label><input id="loginEmail" type="email" placeholder="interne@biomed.fr" /></div>
+        <div><label for="loginPass">Mot de passe</label><input id="loginPass" type="password" placeholder="••••••••" /></div>
+        <button class="btn" type="submit">Se connecter</button>
+      </form>
+
+      <form id="registerForm" class="form hidden">
+        <div><label for="firstName">Prénom</label><input id="firstName" type="text" placeholder="Lina" /></div>
+        <div><label for="lastName">Nom</label><input id="lastName" type="text" placeholder="Martin" /></div>
+        <div><label for="role">Rôle</label>
+          <select id="role">
+            <option value="Médecin">Médecin</option>
+            <option value="Infirmier·e">Infirmier·e</option>
+            <option value="Interne">Interne</option>
+            <option value="Technicien·ne">Technicien·ne</option>
+          </select>
+        </div>
+        <button class="btn" type="submit">Créer mon compte</button>
+      </form>
+
+      <div id="errorMsg" class="error" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="platformScreen" class="hidden">
+    <div class="platform">
+      <aside class="sidebar">
+        <div class="brand">BioMed</div>
+        <div id="userCard" class="user"></div>
+
+        <div class="channels" id="channelList">
+          <button class="channel active" data-channel="Urgences"># urgences <span class="badge"></span></button>
+          <button class="channel" data-channel="Cardio"># cardio <span class="badge"></span></button>
+          <button class="channel" data-channel="Laboratoire"># laboratoire <span class="badge"></span></button>
+        </div>
+
+        <button id="logoutBtn" class="logout" type="button">Déconnexion</button>
+      </aside>
+
+      <main class="main">
+        <div id="channelTitle" class="header"># urgences</div>
+        <div id="messages" class="messages">
+          <div class="msg"><strong>Système :</strong> Bienvenue sur la plateforme BioMed.</div>
+        </div>
+        <div class="composer">
+          <input id="msgInput" type="text" placeholder="Écrire un message..." />
+          <button id="sendBtn" class="btn" type="button">Envoyer</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <script>
+    const authScreen = document.getElementById('authScreen');
+    const platformScreen = document.getElementById('platformScreen');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const errorMsg = document.getElementById('errorMsg');
+    const userCard = document.getElementById('userCard');
+    const channelTitle = document.getElementById('channelTitle');
+    const messages = document.getElementById('messages');
+    const msgInput = document.getElementById('msgInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const channelList = document.getElementById('channelList');
+
+    let currentUser = null;
+
+    function showTab(tab) {
+      const isLogin = tab === 'login';
+      tabLogin.classList.toggle('active', isLogin);
+      tabRegister.classList.toggle('active', !isLogin);
+      loginForm.classList.toggle('hidden', !isLogin);
+      registerForm.classList.toggle('hidden', isLogin);
+      errorMsg.textContent = '';
+    }
+
+    function enterPlatform(profile) {
+      currentUser = profile;
+      userCard.innerHTML = `<strong>${profile.firstName} ${profile.lastName}</strong><br>${profile.role}`;
+
+      authScreen.classList.add('exiting');
+      setTimeout(() => {
+        authScreen.classList.add('hidden');
+        authScreen.classList.remove('exiting');
+        platformScreen.classList.remove('hidden');
+      }, 340);
+    }
+
+    function appendMessage(author, text) {
+      const line = document.createElement('div');
+      line.className = 'msg';
+      line.innerHTML = `<strong>${author} :</strong> ${text}`;
+      messages.appendChild(line);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    tabLogin.addEventListener('click', () => showTab('login'));
+    tabRegister.addEventListener('click', () => showTab('register'));
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPass').value.trim();
+
+      if (!email || !password) {
+        errorMsg.textContent = 'Merci de remplir tous les champs de connexion.';
+        return;
+      }
+
+      enterPlatform({ firstName: 'Utilisateur', lastName: 'BioMed', role: 'Connecté·e' });
+    });
+
+    registerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const firstName = document.getElementById('firstName').value.trim();
+      const lastName = document.getElementById('lastName').value.trim();
+      const role = document.getElementById('role').value;
+
+      if (!firstName || !lastName || !role) {
+        errorMsg.textContent = 'Merci de compléter le formulaire d\'inscription.';
+        return;
+      }
+
+      enterPlatform({ firstName, lastName, role });
+    });
+
+    function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+      const author = currentUser ? currentUser.firstName : 'Utilisateur';
+      appendMessage(author, text);
+      msgInput.value = '';
+      msgInput.focus();
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    msgInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    channelList.addEventListener('click', (e) => {
+      const button = e.target.closest('.channel');
+      if (!button) return;
+      document.querySelectorAll('.channel').forEach((node) => node.classList.remove('active'));
+      button.classList.add('active');
+      const badge = button.querySelector('.badge');
+      if (badge) badge.remove();
+      channelTitle.textContent = `# ${button.dataset.channel.toLowerCase()}`;
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      platformScreen.classList.add('hidden');
+      authScreen.classList.remove('hidden');
+      showTab('login');
+      loginForm.reset();
+      registerForm.reset();
+      msgInput.value = '';
+      currentUser = null;
+      errorMsg.textContent = '';
+    });
+  </script>
+</body>
+</html>
